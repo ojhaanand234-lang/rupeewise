@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+{% block content %}
+<h3 class="mb-4">Monthly History, Comparison & Export Reports</h3>
+
+<!-- Export Reports Card -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-white fw-bold">Download Financial Reports</div>
+    <div class="card-body">
+        <form method="GET" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Select Month for Report</label>
+                <input type="month" id="exportMonth" value="{{ month_a }}" class="form-control">
+            </div>
+            <div class="col-md-8 d-flex flex-wrap gap-2">
+                <button type="button" onclick="downloadReport('pdf')" class="btn btn-danger">
+                    Download PDF Report
+                </button>
+                <button type="button" onclick="downloadReport('excel')" class="btn btn-success">
+                    Download Excel (.xlsx)
+                </button>
+                <button type="button" onclick="downloadReport('csv')" class="btn btn-secondary">
+                    Download CSV
+                </button>
+                <button type="button" onclick="window.print()" class="btn btn-outline-dark">
+                    Print Summary
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Month-to-Month Comparison Selector -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-white fw-bold">Compare Two Months</div>
+    <div class="card-body">
+        <form method="GET" class="row g-3 align-items-end mb-4">
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Month A (Baseline)</label>
+                <input type="month" name="month_a" value="{{ month_a }}" class="form-control" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Month B (Compare With)</label>
+                <input type="month" name="month_b" value="{{ month_b }}" class="form-control" required>
+            </div>
+            <div class="col-md-4">
+                <button type="submit" class="btn btn-primary w-100">Compare Months</button>
+            </div>
+        </form>
+
+        <!-- Summary Comparison Table -->
+        <div class="table-responsive mb-4">
+            <table class="table table-bordered align-middle text-center">
+                <thead class="table-light">
+                    <tr>
+                        <th class="text-start">Metric</th>
+                        <th>{{ month_a }}</th>
+                        <th>{{ month_b }}</th>
+                        <th>Difference ({{ month_b }} - {{ month_a }})</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="text-start fw-semibold">Total Income</td>
+                        <td>₹{{ "%.2f"|format(metrics_a.total_income) }}</td>
+                        <td>₹{{ "%.2f"|format(metrics_b.total_income) }}</td>
+                        {% set inc_diff = metrics_b.total_income - metrics_a.total_income %}
+                        <td class="{{ 'text-success' if inc_diff >= 0 else 'text-danger' }} fw-bold">
+                            {{ '+' if inc_diff >= 0 else '' }}₹{{ "%.2f"|format(inc_diff) }}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="text-start fw-semibold">Total Expenses</td>
+                        <td>₹{{ "%.2f"|format(metrics_a.total_expenses) }}</td>
+                        <td>₹{{ "%.2f"|format(metrics_b.total_expenses) }}</td>
+                        {% set exp_diff = metrics_b.total_expenses - metrics_a.total_expenses %}
+                        <td class="{{ 'text-danger' if exp_diff > 0 else 'text-success' }} fw-bold">
+                            {{ '+' if exp_diff >= 0 else '' }}₹{{ "%.2f"|format(exp_diff) }}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="text-start fw-semibold">Remaining Balance</td>
+                        <td>₹{{ "%.2f"|format(metrics_a.remaining_balance) }}</td>
+                        <td>₹{{ "%.2f"|format(metrics_b.remaining_balance) }}</td>
+                        {% set bal_diff = metrics_b.remaining_balance - metrics_a.remaining_balance %}
+                        <td class="{{ 'text-success' if bal_diff >= 0 else 'text-danger' }} fw-bold">
+                            {{ '+' if bal_diff >= 0 else '' }}₹{{ "%.2f"|format(bal_diff) }}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="text-start fw-semibold">Savings Rate</td>
+                        <td>{{ "%.1f"|format(metrics_a.savings_rate) }}%</td>
+                        <td>{{ "%.1f"|format(metrics_b.savings_rate) }}%</td>
+                        {% set rate_diff = metrics_b.savings_rate - metrics_a.savings_rate %}
+                        <td class="{{ 'text-success' if rate_diff >= 0 else 'text-danger' }} fw-bold">
+                            {{ '+' if rate_diff >= 0 else '' }}{{ "%.1f"|format(rate_diff) }}%
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Comparison Chart & Category Breakdown -->
+        <div class="row g-4">
+            <div class="col-md-6">
+                <h6 class="fw-bold mb-3">Visual Comparison ({{ month_a }} vs {{ month_b }})</h6>
+                <canvas id="comparisonBarChart" style="max-height: 260px;"></canvas>
+            </div>
+            <div class="col-md-6">
+                <h6 class="fw-bold mb-3">Category-Wise Comparison</h6>
+                <table class="table table-sm table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Division</th>
+                            <th>{{ month_a }}</th>
+                            <th>{{ month_b }}</th>
+                            <th>Change</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for cat in all_categories %}
+                            {% set val_a = metrics_a.category_summary.get(cat, 0.0) %}
+                            {% set val_b = metrics_b.category_summary.get(cat, 0.0) %}
+                            {% set diff = val_b - val_a %}
+                            <tr>
+                                <td class="fw-semibold">{{ cat }}</td>
+                                <td>₹{{ "%.0f"|format(val_a) }}</td>
+                                <td>₹{{ "%.0f"|format(val_b) }}</td>
+                                <td class="{{ 'text-danger' if diff > 0 else 'text-success' }}">
+                                    {{ '+' if diff > 0 else '' }}₹{{ "%.0f"|format(diff) }}
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="4" class="text-muted text-center">No category expenses recorded yet.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Past Recorded Months Overview -->
+<div class="card shadow-sm">
+    <div class="card-header bg-white fw-bold">All Recorded Months</div>
+    <div class="card-body">
+        <div class="d-flex flex-wrap gap-2">
+            {% for m in recorded_months %}
+                <a href="{{ url_for('dashboard', month=m) }}" class="btn btn-outline-primary btn-sm">
+                    View {{ m }} Dashboard
+                </a>
+            {% else %}
+                <span class="text-muted">No historical months recorded yet.</span>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+function downloadReport(type) {
+    const m = document.getElementById('exportMonth').value;
+    if (!m) {
+        alert('Please select a month first.');
+        return;
+    }
+    window.location.href = `/export/${type}?month=${m}`;
+}
+
+new Chart(document.getElementById('comparisonBarChart'), {
+    type: 'bar',
+    data: {
+        labels: ['Total Income', 'Total Expenses', 'Remaining Balance'],
+        datasets: [
+            {
+                label: '{{ month_a }}',
+                data: [{{ metrics_a.total_income }}, {{ metrics_a.total_expenses }}, {{ metrics_a.remaining_balance }}],
+                backgroundColor: '#6c757d'
+            },
+            {
+                label: '{{ month_b }}',
+                data: [{{ metrics_b.total_income }}, {{ metrics_b.total_expenses }}, {{ metrics_b.remaining_balance }}],
+                backgroundColor: '#0d6efd'
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        scales: { y: { beginAtZero: true } }
+    }
+});
+</script>
+{% endblock %}

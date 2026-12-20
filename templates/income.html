@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h3>Income Management ({{ selected_month }})</h3>
+    <form method="GET" class="d-flex align-items-center gap-2">
+        <label class="form-label mb-0 fw-semibold">Month:</label>
+        <input type="month" name="month" value="{{ selected_month }}" class="form-control" onchange="this.form.submit()">
+    </form>
+</div>
+
+<div class="row g-4">
+    <!-- Monthly Salary Card -->
+    <div class="col-md-5">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white fw-bold">Monthly Base Salary</div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('save_salary') }}">
+                    <input type="hidden" name="month_year" value="{{ selected_month }}">
+                    <div class="mb-3">
+                        <label class="form-label">Salary Amount (₹)</label>
+                        <input type="number" step="0.01" min="0" name="salary" value="{{ budget.salary if budget else 0 }}" class="form-control" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Save Salary</button>
+                </form>
+                <hr>
+                <div class="d-flex justify-content-between">
+                    <span>Base Salary:</span>
+                    <strong>₹{{ "%.2f"|format(salary) }}</strong>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <span>Additional Income:</span>
+                    <strong>₹{{ "%.2f"|format(extra_total) }}</strong>
+                </div>
+                <div class="d-flex justify-content-between text-success fs-5 mt-2">
+                    <span>Total Monthly Income:</span>
+                    <strong>₹{{ "%.2f"|format(total_income) }}</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Additional Income Card -->
+    <div class="col-md-7">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white fw-bold">Add Additional Income (Freelance, Bonus, Gift)</div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('add_income') }}" class="row g-2 mb-4">
+                    <input type="hidden" name="month_year" value="{{ selected_month }}">
+                    <div class="col-md-4">
+                        <input type="text" name="source" class="form-control" placeholder="Source (e.g., Freelance)" required>
+                    </div>
+                    <div class="col-md-3">
+                        <input type="number" step="0.01" min="0.01" name="amount" class="form-control" placeholder="Amount (₹)" required>
+                    </div>
+                    <div class="col-md-3">
+                        <input type="date" name="date" value="{{ today }}" class="form-control" required>
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-success w-100">Add</button>
+                    </div>
+                </form>
+
+                <table class="table table-sm table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Date</th>
+                            <th>Source</th>
+                            <th>Amount</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in extra_incomes %}
+                        <tr>
+                            <td>{{ item.date.strftime('%Y-%m-%d') }}</td>
+                            <td>{{ item.source }}</td>
+                            <td>₹{{ "%.2f"|format(item.amount) }}</td>
+                            <td class="text-end">
+                                <a href="{{ url_for('delete_income', income_id=item.id, month=selected_month) }}" class="btn btn-sm btn-outline-danger">Delete</a>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="4" class="text-center text-muted">No additional income recorded for {{ selected_month }}.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

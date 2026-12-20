@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block content %}
+<h3 class="mb-4">Expense Divisions & Subcategories</h3>
+
+<!-- Add New Main Division -->
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('add_division') }}" class="row g-2 align-items-center">
+            <div class="col-md-8">
+                <input type="text" name="name" class="form-control" placeholder="New Main Division Name (e.g., Medical, Investments, Gym)" required>
+            </div>
+            <div class="col-md-4">
+                <button type="submit" class="btn btn-primary w-100">+ Add Main Division</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- List Divisions and Subcategories -->
+<div class="row g-4">
+    {% for div in divisions %}
+    <div class="col-md-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <span class="fw-bold fs-5">{{ div.name }}</span>
+                <a href="{{ url_for('delete_division', div_id=div.id) }}" class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete {{ div.name }} and all its subcategories?')">Delete Division</a>
+            </div>
+            <div class="card-body">
+                <ul class="list-group mb-3">
+                    {% for sub in div.subcategories %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        {{ sub.name }}
+                        <a href="{{ url_for('delete_subcategory', sub_id=sub.id) }}" class="btn btn-sm btn-link text-danger text-decoration-none p-0">Remove</a>
+                    </li>
+                    {% else %}
+                    <li class="list-group-item text-muted">No subcategories yet.</li>
+                    {% endfor %}
+                </ul>
+
+                <form method="POST" action="{{ url_for('add_subcategory', div_id=div.id) }}" class="input-group input-group-sm">
+                    <input type="text" name="name" class="form-control" placeholder="New subcategory in {{ div.name }}" required>
+                    <button type="submit" class="btn btn-outline-primary">Add</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

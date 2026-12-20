@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h3>Expense Transactions ({{ selected_month }})</h3>
+    <form method="GET" class="d-flex align-items-center gap-2">
+        <label class="form-label mb-0 fw-semibold">Month:</label>
+        <input type="month" name="month" value="{{ selected_month }}" class="form-control" onchange="this.form.submit()">
+    </form>
+</div>
+
+<div class="row g-4">
+    <!-- Add Expense Form -->
+    <div class="col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-bold">Record New Expense</div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('add_transaction') }}" id="txForm">
+                    <div class="mb-3">
+                        <label class="form-label">Division</label>
+                        <select name="division_id" id="divisionSelect" class="form-select" required onchange="filterSubcategories()">
+                            <option value="">-- Select Division --</option>
+                            {% for div in divisions %}
+                                <option value="{{ div.id }}">{{ div.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Subcategory</label>
+                        <select name="subcategory_id" id="subcategorySelect" class="form-select" required>
+                            <option value="">-- Select Subcategory --</option>
+                            {% for div in divisions %}
+                                {% for sub in div.subcategories %}
+                                    <option value="{{ sub.id }}" data-division="{{ div.id }}">{{ sub.name }} ({{ div.name }})</option>
+                                {% endfor %}
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Total Amount (₹)</label>
+                            <input type="number" step="0.01" min="0.01" name="amount" id="totalAmount" class="form-control" required oninput="checkItemMatch()">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Date</label>
+                            <input type="date" name="date" value="{{ today }}" class="form-control" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Description (Optional)</label>
+                        <input type="text" name="description" class="form-control" placeholder="e.g., Morning snacks at station">
+                    </div>
+
+                    <!-- Optional Itemised Breakdown -->
+                    <div class="border rounded p-2 mb-3 bg-light">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="small fw-bold">Optional Itemised Breakdown</span>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="addItemRow()">+ Add Item</button>
+                        </div>
+                        <div id="itemsContainer"></div>
+                        <div id="mismatchWarning" class="text-danger small fw-semibold mt-1 d-none">
+                            Warning: Itemised total (₹<span id="itemsSum">0.00</span>) does not match entered Total Amount!
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">Save Expense</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recorded Transactions Table -->
+    <div class="col-lg-7">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <span class="fw-bold">Transactions in {{ selected_month }}</span>
+                <span class="badge bg-danger fs-6">Total: ₹{{ "%.2f"|format(total_expenses) }}</span>
+            </div>
+            <div class="card-body table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Date</th>
+                            <th>Category</th>
+                            <th>Details</th>
+                            <th>Amount</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for tx in transactions %}
+                        <tr>
+                            <td>{{ tx.date.strftime('%Y-%m-%d') }}</td>
+                            <td>
+                                <strong>{{ tx.division.name }}</strong><br>
+                                <small class="text-muted">{{ tx.subcategory.name }}</small>
+                            </td>
+                            <td>
+                                {{ tx.description or '-' }}
+                                {% if tx.items %}
+                                    <div class="small text-secondary mt-1">
+                                        {% for item in tx.items %}
+                                            <span class="badge bg-light text-dark border">{{ item.item_name }} ₹{{ "%.0f"|format(item.item_price) }}</span>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </td>
+                            <td class="fw-bold text-danger">₹{{ "%.2f"|format(tx.amount) }}</td>
+                            <td class="text-end">
+                                <a href="{{ url_for('delete_transaction', tx_id=tx.id, month=selected_month) }}" class="btn btn-sm btn-outline-danger">Delete</a>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="text-center text-muted py-4">No expenses recorded for {{ selected_month }}.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function filterSubcategories() {
+    const divId = document.getElementById('divisionSelect').value;
+    const subSelect = document.getElementById('subcategorySelect');
+    subSelect.value = "";
+    Array.from(subSelect.options).forEach(opt => {
+        if (!opt.value) return;
+        opt.style.display = (opt.getAttribute('data-division') === divId) ? 'block' : 'none';
+    });
+}
+
+function addItemRow() {
+    const container = document.getElementById('itemsContainer');
+    const row = document.createElement('div');
+    row.className = 'row g-1 mb-1 item-row';
+    row.innerHTML = `
+        <div class="col-7">
+            <input type="text" name="item_name[]" class="form-control form-control-sm" placeholder="Item (e.g., Tea)" required>
+        </div>
+        <div class="col-4">
+            <input type="number" step="0.01" min="0.01" name="item_price[]" class="form-control form-control-sm item-price" placeholder="₹" required oninput="checkItemMatch()">
+        </div>
+        <div class="col-1">
+            <button type="button" class="btn btn-sm btn-outline-danger px-1" onclick="this.closest('.item-row').remove(); checkItemMatch();">×</button>
+        </div>
+    `;
+    container.appendChild(row);
+}
+
+function checkItemMatch() {
+    const total = parseFloat(document.getElementById('totalAmount').value) || 0;
+    const prices = document.querySelectorAll('.item-price');
+    const warning = document.getElementById('mismatchWarning');
+    if (prices.length === 0) {
+        warning.classList.add('d-none');
+        return;
+    }
+    let sum = 0;
+    prices.forEach(p => { sum += parseFloat(p.value) || 0; });
+    document.getElementById('itemsSum').innerText = sum.toFixed(2);
+    if (Math.abs(sum - total) > 0.01) {
+        warning.classList.remove('d-none');
+    } else {
+        warning.classList.add('d-none');
+    }
+}
+</script>
+{% endblock %}
