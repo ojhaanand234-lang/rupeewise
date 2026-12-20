@@ -1,48 +1,33 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="row justify-content-center auth-wrapper">
-    <div class="col-md-5 col-lg-4">
-        <div class="card auth-card p-4 bg-white">
+<div class="row justify-content-center align-items-center" style="min-height: 75vh;">
+    <div class="col-md-5">
+        <div class="card shadow-sm border-0 p-4">
             <div class="text-center mb-4">
-                <div class="feature-icon-box mb-2">
-                    <i class="bi bi-person-plus-fill"></i>
-                </div>
-                <h3 class="fw-bold mb-1">Create Account</h3>
-                <p class="text-muted small">Start planning your monthly budget with RupeeWise</p>
+                <h3 class="fw-bold text-primary"><i class="bi bi-wallet2"></i> RupeeWise</h3>
+                <p class="text-muted">Create your private account with an invite code</p>
             </div>
-            <form method="POST">
+            <form method="POST" action="{{ url_for('register') }}">
                 <div class="mb-3">
-                    <label class="form-label fw-semibold small">Full Name / Username</label>
-                    <div class="input-group">
-                        <span class="input-group-text bg-light"><i class="bi bi-person text-muted"></i></span>
-                        <input type="text" name="username" class="form-control" placeholder="e.g., Omkar" required>
-                    </div>
+                    <label class="form-label">Full Name</label>
+                    <input type="text" name="username" class="form-control" placeholder="e.g. Anand" required>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label fw-semibold small">Email Address</label>
-                    <div class="input-group">
-                        <span class="input-group-text bg-light"><i class="bi bi-envelope text-muted"></i></span>
-                        <input type="email" name="email" class="form-control" placeholder="you@example.com" required>
-                    </div>
+                    <label class="form-label">Email Address</label>
+                    <input type="email" name="email" class="form-control" placeholder="you@example.com" required>
                 </div>
-                <div class="mb-4">
-                    <label class="form-label fw-semibold small">Password</label>
-                    <div class="input-group">
-                        <span class="input-group-text bg-light"><i class="bi bi-key text-muted"></i></span>
-                        <input type="password" name="password" class="form-control" placeholder="Choose a strong password" required>
-                    </div>
+                <div class="mb-3">
+                    <label class="form-label">Password</label>
+                    <input type="password" name="password" class="form-control" placeholder="Create a strong password" required>
                 </div>
-                <button type="submit" class="btn btn-primary w-100 py-2">
-                    Create Free Account <i class="bi bi-check2-circle ms-1"></i>
-                </button>
+                <div class="mb-3">
+                    <label class="form-label">Invite Code</label>
+                    <input type="text" name="invite_code" class="form-control" placeholder="Enter your invite code" required>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">Sign Up</button>
             </form>
-            <div class="text-center mt-4 pt-3 border-top">
-                <p class="small text-muted mb-1">
-                    Already have an account? <a href="{{ url_for('login') }}" class="fw-semibold text-decoration-none">Login here</a>
-                </p>
-                <a href="{{ url_for('index') }}" class="small text-secondary text-decoration-none">
-                    <i class="bi bi-arrow-left"></i> Back to Starting Page
-                </a>
+            <div class="text-center mt-3">
+                <small class="text-muted">Already have an account? <a href="{{ url_for('login') }}">Log in</a></small>
             </div>
         </div>
     </div>
