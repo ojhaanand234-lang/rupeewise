@@ -122,6 +122,13 @@ def index():
 @app.route('/register', methods=['GET', 'POST'])
 def register():
     if request.method == 'POST':
+        invite_code = request.form.get('invite_code', '').strip()
+        expected_code = os.environ.get('INVITE_CODE')
+
+        if not expected_code or invite_code != expected_code:
+            flash('Invalid or missing invite code. Contact the admin for access.', 'danger')
+            return redirect(url_for('register'))
+
         username = request.form.get('username').strip()
         email = request.form.get('email').strip().lower()
         password = request.form.get('password')
@@ -551,4 +558,4 @@ with app.app_context():
 
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 5000))
-    app.run(host='0.0.0.0', port=port, debug=True)
+    app.run(host='0.0.0.0', port=port, debug=os.environ.get('FLASK_DEBUG') == '1')
