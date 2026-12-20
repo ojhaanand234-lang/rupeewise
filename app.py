@@ -6,6 +6,8 @@ import os
 import pandas as pd
 from flask import Flask, render_template, redirect, url_for, request, flash, send_file, Response
 from flask_login import LoginManager, login_user, logout_user, login_required, current_user
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
 from werkzeug.security import generate_password_hash, check_password_hash
 from reportlab.lib.pagesizes import A4
 from reportlab.lib import colors
@@ -19,6 +21,8 @@ from ai_advisor import generate_financial_insights
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'dev-secret-key-change-in-production')
+app.config['SESSION_COOKIE_HTTPONLY'] = True
+app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 
 db_url = os.environ.get('DATABASE_URL', 'sqlite:///budget.db')
 if db_url.startswith("postgres://"):
@@ -30,6 +34,13 @@ app.config['SQLALCHEMY_DATABASE_URI'] = db_url
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
 db.init_app(app)
+
+limiter = Limiter(
+    get_remote_address,
+    app=app,
+    default_limits=["200 per day", "60 per hour"],
+    storage_uri="memory://"
+)
 
 login_manager = LoginManager()
 login_manager.login_view = 'login'
@@ -120,6 +131,7 @@ def index():
     return render_template('landing.html')
 
 @app.route('/register', methods=['GET', 'POST'])
+@limiter.limit("5 per minute", methods=["POST"])
 def register():
     if request.method == 'POST':
         invite_code = request.form.get('invite_code', '').strip()
@@ -152,6 +164,7 @@ def register():
     return render_template('register.html')
 
 @app.route('/login', methods=['GET', 'POST'])
+@limiter.limit("5 per minute", methods=["POST"])
 def login():
     if request.method == 'POST':
         email = request.form.get('email').strip().lower()
