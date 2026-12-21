@@ -47,6 +47,11 @@
                             </a>
                         </li>
                     {% endif %}
+                    <li class="nav-item">
+                        <a class="nav-link {{ 'active' if request.endpoint == 'feedback' else '' }}" href="{{ url_for('feedback') }}">
+                            <i class="bi bi-star-fill text-warning me-1"></i> Rate Us
+                        </a>
+                    </li>
                 </ul>
                 <ul class="navbar-nav ms-auto align-items-lg-center gap-2">
                     {% if current_user.is_authenticated %}
