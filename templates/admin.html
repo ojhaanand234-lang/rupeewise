@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container py-2">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h3 class="fw-bold mb-0"><i class="bi bi-shield-lock text-primary me-2"></i>Admin Control Panel</h3>
+    <span class="badge bg-primary px-3 py-2">Owner Only</span>
+  </div>
+
+  <!-- Summary Cards -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-4">
+      <div class="card shadow-sm border-0 text-center p-3">
+        <p class="text-muted mb-1">Registered Users</p>
+        <h2 class="fw-bold text-primary mb-0">{{ users|length }}</h2>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card shadow-sm border-0 text-center p-3">
+        <p class="text-muted mb-1">Total Expenses Logged</p>
+        <h2 class="fw-bold text-success mb-0">{{ total_tx }}</h2>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card shadow-sm border-0 text-center p-3">
+        <p class="text-muted mb-1">Total Ratings</p>
+        <h2 class="fw-bold text-warning mb-0">{{ reviews|length }}</h2>
+      </div>
+    </div>
+  </div>
+
+  <!-- Registered Users Table -->
+  <div class="card shadow-sm border-0 mb-4">
+    <div class="card-body">
+      <h5 class="fw-bold mb-3"><i class="bi bi-people me-2"></i>Registered Users</h5>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>ID</th>
+              <th>Username</th>
+              <th>Email</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for u in users %}
+              <tr>
+                <td><span class="badge bg-secondary">#{{ u.id }}</span></td>
+                <td class="fw-semibold">{{ u.username }}</td>
+                <td>{{ u.email }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Manage Feedback / Ratings -->
+  <div class="card shadow-sm border-0">
+    <div class="card-body">
+      <h5 class="fw-bold mb-3"><i class="bi bi-star me-2"></i>Manage Visitor Ratings</h5>
+      {% if reviews %}
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Name</th>
+                <th>Score</th>
+                <th>Comment</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for r in reviews %}
+                <tr>
+                  <td class="fw-semibold">{{ r.author_name }}</td>
+                  <td><span class="badge bg-primary">{{ r.rating }} / 10</span></td>
+                  <td>{{ r.comment or '-' }}</td>
+                  <td>
+                    <a href="{{ url_for('delete_feedback', fb_id=r.id) }}" class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete this rating?');">
+                      <i class="bi bi-trash"></i> Delete
+                    </a>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="text-muted mb-0">No ratings submitted yet.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
