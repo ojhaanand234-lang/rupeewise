@@ -35,6 +35,14 @@ app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
 db.init_app(app)
 
+class Feedback(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=True)
+    author_name = db.Column(db.String(80), nullable=False)
+    rating = db.Column(db.Integer, nullable=False)
+    comment = db.Column(db.Text, nullable=True)
+    created_at = db.Column(db.DateTime, default=db.func.current_timestamp())
+
 limiter = Limiter(
     get_remote_address,
     app=app,
@@ -185,6 +193,43 @@ def logout():
     logout_user()
     flash('You have been logged out.', 'info')
     return redirect(url_for('index'))
+
+# ---------------- RATING & FEEDBACK ROUTE ----------------
+@app.route('/feedback', methods=['GET', 'POST'])
+@limiter.limit("10 per hour", methods=["POST"])
+def feedback():
+    if request.method == 'POST':
+        try:
+            rating = int(request.form.get('rating', 0))
+        except ValueError:
+            rating = 0
+
+        if rating < 1 or rating > 10:
+            flash('Please pick a score between 1 and 10.', 'danger')
+            return redirect(url_for('feedback'))
+
+        comment = request.form.get('comment', '').strip()[:500]
+        if current_user.is_authenticated:
+            author_name = current_user.username
+            user_id = current_user.id
+        else:
+            author_name = (request.form.get('author_name', '').strip() or 'Visitor')[:50]
+            user_id = None
+
+        new_feedback = Feedback(
+            user_id=user_id,
+            author_name=author_name,
+            rating=rating,
+            comment=comment
+        )
+        db.session.add(new_feedback)
+        db.session.commit()
+        flash('Thank you for rating RupeeWise!', 'success')
+        return redirect(url_for('feedback'))
+
+    reviews = Feedback.query.order_by(Feedback.created_at.desc()).all()
+    avg_rating = round(sum(r.rating for r in reviews) / len(reviews), 1) if reviews else 0
+    return render_template('feedback.html', reviews=reviews, avg_rating=avg_rating)
 
 # ---------------- DASHBOARD ROUTE ----------------
 @app.route('/dashboard')
