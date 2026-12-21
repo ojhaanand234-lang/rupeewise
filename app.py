@@ -231,6 +231,32 @@ def feedback():
     avg_rating = round(sum(r.rating for r in reviews) / len(reviews), 1) if reviews else 0
     return render_template('feedback.html', reviews=reviews, avg_rating=avg_rating)
 
+# ---------------- ADMIN ROUTES (OWNER ONLY) ----------------
+@app.route('/admin')
+@login_required
+def admin_panel():
+    if current_user.id != 1:
+        flash('Access denied. Admin only.', 'danger')
+        return redirect(url_for('dashboard'))
+
+    users = User.query.order_by(User.id.asc()).all()
+    total_tx = Transaction.query.count()
+    reviews = Feedback.query.order_by(Feedback.created_at.desc()).all()
+    return render_template('admin.html', users=users, total_tx=total_tx, reviews=reviews)
+
+@app.route('/admin/delete_feedback/<int:fb_id>')
+@login_required
+def delete_feedback(fb_id):
+    if current_user.id != 1:
+        flash('Access denied.', 'danger')
+        return redirect(url_for('dashboard'))
+
+    fb = Feedback.query.get_or_404(fb_id)
+    db.session.delete(fb)
+    db.session.commit()
+    flash('Rating deleted.', 'info')
+    return redirect(url_for('admin_panel'))
+
 # ---------------- DASHBOARD ROUTE ----------------
 @app.route('/dashboard')
 @login_required
