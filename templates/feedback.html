@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rate RupeeWise</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container py-4" style="max-width: 600px;">
+
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="mb-0">Rate RupeeWise</h3>
+    <a href="/" class="btn btn-outline-secondary btn-sm">← Back</a>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <div class="alert alert-{{ category }}">{{ message }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  <!-- Average Score Box -->
+  <div class="card shadow-sm mb-4 text-center">
+    <div class="card-body">
+      <p class="text-muted mb-1">Average Rating</p>
+      <h2 class="fw-bold text-primary mb-0">{{ avg_rating }} / 10</h2>
+      <small class="text-muted">From {{ reviews|length }} people</small>
+    </div>
+  </div>
+
+  <!-- Rating Form -->
+  <div class="card shadow-sm mb-4">
+    <div class="card-body">
+      <h5 class="mb-3">Give Your Rating & Views</h5>
+      <form method="POST">
+        {% if not current_user.is_authenticated %}
+        <div class="mb-3">
+          <label class="form-label">Your Name</label>
+          <input type="text" name="author_name" class="form-control" placeholder="Type your name" required>
+        </div>
+        {% endif %}
+
+        <div class="mb-3">
+          <label class="form-label">Pick a score (1 to 10):</label>
+          <div class="d-flex flex-wrap gap-1">
+            {% for n in range(1, 11) %}
+              <input type="radio" class="btn-check" name="rating" id="r{{ n }}" value="{{ n }}" required>
+              <label class="btn btn-outline-primary" for="r{{ n }}">{{ n }}</label>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Write your views:</label>
+          <textarea name="comment" class="form-control" rows="3" placeholder="How do you like the website?"></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary w-100">Submit Rating</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- List of All Reviews -->
+  <h5 class="mb-3">What People Say</h5>
+  {% for r in reviews %}
+    <div class="card shadow-sm mb-2">
+      <div class="card-body">
+        <div class="d-flex justify-content-between">
+          <strong>{{ r.author_name }}</strong>
+          <span class="badge bg-primary">{{ r.rating }} / 10</span>
+        </div>
+        {% if r.comment %}
+          <p class="mb-0 mt-2">{{ r.comment }}</p>
+        {% endif %}
+      </div>
+    </div>
+  {% else %}
+    <p class="text-muted">No ratings yet. Be the first!</p>
+  {% endfor %}
+
+</div>
+</body>
+</html>
