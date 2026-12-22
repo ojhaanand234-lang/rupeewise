@@ -6,8 +6,6 @@ import os
 import pandas as pd
 from flask import Flask, render_template, redirect, url_for, request, flash, send_file, Response
 from flask_login import LoginManager, login_user, logout_user, login_required, current_user
-from flask_limiter import Limiter
-from flask_limiter.util import get_remote_address
 from werkzeug.security import generate_password_hash, check_password_hash
 from reportlab.lib.pagesizes import A4
 from reportlab.lib import colors
@@ -42,13 +40,6 @@ class Feedback(db.Model):
     rating = db.Column(db.Integer, nullable=False)
     comment = db.Column(db.Text, nullable=True)
     created_at = db.Column(db.DateTime, default=db.func.current_timestamp())
-
-limiter = Limiter(
-    get_remote_address,
-    app=app,
-    default_limits=["200 per day", "60 per hour"],
-    storage_uri="memory://"
-)
 
 login_manager = LoginManager()
 login_manager.login_view = 'login'
@@ -139,7 +130,6 @@ def index():
     return render_template('landing.html')
 
 @app.route('/register', methods=['GET', 'POST'])
-@limiter.limit("5 per minute", methods=["POST"])
 def register():
     if request.method == 'POST':
         invite_code = request.form.get('invite_code', '').strip()
@@ -172,7 +162,6 @@ def register():
     return render_template('register.html')
 
 @app.route('/login', methods=['GET', 'POST'])
-@limiter.limit("5 per minute", methods=["POST"])
 def login():
     if request.method == 'POST':
         email = request.form.get('email').strip().lower()
@@ -196,7 +185,6 @@ def logout():
 
 # ---------------- RATING & FEEDBACK ROUTE ----------------
 @app.route('/feedback', methods=['GET', 'POST'])
-@limiter.limit("10 per hour", methods=["POST"])
 def feedback():
     if request.method == 'POST':
         try:
